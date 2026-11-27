@@ -166,36 +166,60 @@ filtered_signal = moving_average(
 
 
 # ==================================================
-# 7. 피크 검출 및 심박수 계산
+# 7. 피크 검출 및 심박수 계산 (수정 버전)
 # ==================================================
+
+# 최소 피크 간격 설정
+MIN_PEAK_INTERVAL = 0.4
+
+# 시간 간격을 샘플 개수로 변환
+MIN_PEAK_DISTANCE = int(
+    np.ceil(MIN_PEAK_INTERVAL * FS)
+)
+
 
 def calculate_bpm(signal):
 
+    # 피크 검출
     peaks, _ = find_peaks(
         signal,
         height=1.4,
-        distance=int(0.25 * FS),
+        distance=MIN_PEAK_DISTANCE,
         prominence=0.1
     )
 
+    # 피크가 2개 미만이면 심박수 계산 불가
     if len(peaks) < 2:
         return np.nan, peaks
 
+    # 피크 사이의 시간 간격 계산
     peak_intervals = np.diff(peaks) / FS
 
+    # 평균 심장박동 주기 계산
     average_interval = np.mean(peak_intervals)
 
+    # 심박수 계산
     measured_bpm = 60 / average_interval
 
     return measured_bpm, peaks
 
 
+# 정상 신호의 심박수 계산
 clean_bpm, clean_peaks = calculate_bpm(clean_signal)
 
+# 필터 적용 전 심박수 계산
 before_bpm, before_peaks = calculate_bpm(noisy_signal)
 
+# 필터 적용 후 심박수 계산
 after_bpm, after_peaks = calculate_bpm(filtered_signal)
 
+st.sidebar.write(
+    f"최소 피크 간격: {MIN_PEAK_INTERVAL}초"
+)
+
+st.sidebar.write(
+    f"최소 피크 샘플 간격: {MIN_PEAK_DISTANCE}개"
+)
 
 # ==================================================
 # 8. 측정 정확도 평가
